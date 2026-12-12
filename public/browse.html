@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All books · Tropebound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="topbar">
+    <a class="logo" href="index.html">Tropebound</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="browse.html" class="active">All books</a>
+    </div>
+  </nav>
+
+  <header class="page-head">
+    <p class="eyebrow">The whole library</p>
+    <h1>Browse every story</h1>
+
+    <div class="browse-controls">
+      <select id="search-by" class="sort" aria-label="Search by">
+        <option value="trope">Trope</option>
+        <option value="author">Author</option>
+        <option value="title">Title</option>
+      </select>
+      <div class="search-box">
+        <input type="text" id="search" placeholder="Search a trope… found family, slow burn, dragons">
+      </div>
+      <select id="sort" class="sort" aria-label="Sort books">
+        <option value="popular">Most popular</option>
+        <option value="rating">Highest rated</option>
+        <option value="newest">Newest</option>
+      </select>
+    </div>
+
+    <div id="trope-chips" class="chips"></div>
+  </header>
+
+  <main>
+    <h2 id="section-title"></h2>
+    <p id="section-note" class="section-note"></p>
+    <div id="results" class="grid"></div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+
+  <footer class="footer">Book data from Hardcover</footer>
+
+  <script src="common.js"></script>
+  <script src="browse.js"></script>
+</body>
+</html>
