@@ -40,6 +40,72 @@ function makeThemeToggle() {
 makeThemeToggle();
 applyTheme(savedTheme());
 
+// ================= Accounts (Supabase) =================
+// The browser talks to Supabase only for signing in. Everything else goes through our server.
+let supabasePromise;
+
+function getSupabase() {
+  if (!supabasePromise) {
+    supabasePromise = (async () => {
+      try {
+        const config = await (await fetch("/api/config")).json();
+        if (!config.configured || !window.supabase) return null;
+        return window.supabase.createClient(config.url, config.key);
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return supabasePromise;
+}
+
+// Call our server as the signed-in person. Throws an Error with the server's message.
+async function authFetch(url, options = {}) {
+  const sb = await getSupabase();
+  const session = sb ? (await sb.auth.getSession()).data.session : null;
+  const headers = { "content-type": "application/json", ...(options.headers || {}) };
+  if (session) headers.authorization = "Bearer " + session.access_token;
+
+  const response = await fetch(url, { ...options, headers });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(body.error || "Server said " + response.status);
+    error.status = response.status;
+    error.body = body;
+    throw error;
+  }
+  return body;
+}
+
+const USER_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+  <circle cx="12" cy="8.5" r="3.8"/>
+  <path d="M4.5 20c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/>
+</svg>`;
+
+// A small person icon in the top bar: "Sign in", or your account once signed in.
+async function makeAccountLink() {
+  const nav = document.querySelector(".nav-links");
+  if (!nav) return;
+  const sb = await getSupabase();
+  if (!sb) return; // accounts not set up yet
+
+  const link = document.createElement("a");
+  link.className = "icon-button";
+  link.href = "account.html";
+  link.innerHTML = USER_ICON;
+  nav.insertBefore(link, nav.querySelector(".theme-toggle"));
+
+  const update = session => {
+    link.title = session ? "Your account" : "Sign in";
+    link.setAttribute("aria-label", link.title);
+    link.classList.toggle("signed-in", Boolean(session));
+  };
+  update((await sb.auth.getSession()).data.session);
+  sb.auth.onAuthStateChange((event, session) => update(session));
+}
+
+makeAccountLink();
+
 // Code shared by every page: book cards, chips and helpers.
 
 const TROPES = [

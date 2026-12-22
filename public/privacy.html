@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy · Tropebound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}
+  </script>
+</head>
+<body>
+  <nav class="topbar">
+    <a class="logo" href="index.html">Tropebound</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="browse.html">All books</a>
+    </div>
+  </nav>
+
+  <main class="prose-page">
+    <h1>Privacy</h1>
+    <p class="section-note">Last updated: December 2026</p>
+
+    <p>Tropebound is a small, independent book site. This page explains, in plain words, what we keep about you and why.</p>
+
+    <h2>What we store</h2>
+    <p>When you create an account we store your <strong>email address</strong> and your <strong>password</strong>. Your password is scrambled ("hashed") before it's saved, so nobody, including us, can read it. We also store when your account was created and when you last signed in.</p>
+    <p>We don't sell your data, show you ads based on it, or share it with anyone, except the services that run the site (below).</p>
+
+    <h2>Why we store it</h2>
+    <p>Only so you can sign in, stay signed in, reset your password, and (soon) keep your reviews and book shelves.</p>
+
+    <h2>Who helps us run the site</h2>
+    <p>Accounts are handled by <strong>Supabase</strong>, which stores the account data on its servers. Book information comes from <strong>Hardcover</strong>; we don't send them anything about you.</p>
+    <p>Your light or dark mode choice is saved only in your own browser.</p>
+
+    <h2>Your choices</h2>
+    <p>You can delete your account at any time from <a href="account.html">your account page</a>. That permanently removes your email and everything linked to your account.</p>
+    <p>If you'd like a copy of what we hold about you, or have any questions, please get in touch.</p>
+
+    <!-- Add a real contact email here before the site goes public. -->
+  </main>
+
+  <footer class="footer">Book data from Hardcover</footer>
+
+  <script src="common.js"></script>
+</body>
+</html>

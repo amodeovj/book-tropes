@@ -179,4 +179,17 @@ async function loadHome() {
   }
 }
 
+// Books you've added yourself in the admin panel.
+async function loadOwnBooks() {
+  try {
+    const { books } = await getJSON("/api/library/latest");
+    if (!books.length) return;
+    showGrid(document.getElementById("own-books"), books);
+    document.getElementById("own-section").hidden = false;
+  } catch {
+    // No own books yet, or Supabase isn't set up: just leave the section hidden.
+  }
+}
+
 loadHome();
+loadOwnBooks();

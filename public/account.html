@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your account · Tropebound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Set light or dark mode before the page draws, so it doesn't flash.
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}
+  </script>
+</head>
+<body>
+  <nav class="topbar">
+    <a class="logo" href="index.html">Tropebound</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="browse.html">All books</a>
+    </div>
+  </nav>
+
+  <main class="auth-page">
+    <p id="status" class="section-note">Loading…</p>
+
+    <!-- Signed out: sign in, create an account, or reset a password -->
+    <section id="signed-out" class="auth-card" hidden>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-tab="sign-in">Sign in</button>
+        <button type="button" class="auth-tab" data-tab="sign-up">Create account</button>
+      </div>
+
+      <form id="sign-in-form" class="auth-form">
+        <h1>Welcome back</h1>
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+        <button class="button" type="submit">Sign in</button>
+        <button class="link-button" type="button" id="forgot">Forgot your password?</button>
+      </form>
+
+      <form id="sign-up-form" class="auth-form" hidden>
+        <h1>Join Tropebound</h1>
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>Password <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="hint">At least 8 characters.</p>
+        <label class="check">
+          <input type="checkbox" name="agree" required>
+          <span>I've read the <a href="privacy.html" target="_blank">privacy policy</a>.</span>
+        </label>
+        <button class="button" type="submit">Create account</button>
+      </form>
+
+      <form id="forgot-form" class="auth-form" hidden>
+        <h1>Reset your password</h1>
+        <p class="hint">We'll email you a link to choose a new one.</p>
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <button class="button" type="submit">Send reset link</button>
+        <button class="link-button" type="button" id="back-to-sign-in">Back to sign in</button>
+      </form>
+
+      <p id="message" class="form-message" role="status"></p>
+    </section>
+
+    <!-- After clicking the reset link in the email -->
+    <section id="recovery" class="auth-card" hidden>
+      <form id="new-password-form" class="auth-form">
+        <h1>Choose a new password</h1>
+        <label>New password <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="button" type="submit">Save password</button>
+      </form>
+      <p id="recovery-message" class="form-message" role="status"></p>
+    </section>
+
+    <!-- Signed in -->
+    <section id="signed-in" class="auth-card" hidden>
+      <p class="eyebrow">Your account</p>
+      <h1>Hello, reader</h1>
+      <p>Signed in as <strong id="email"></strong></p>
+
+      <div class="account-actions">
+        <a id="admin-link" class="button" href="admin.html" hidden>Open the admin panel</a>
+        <button id="sign-out" class="button button-quiet" type="button">Sign out</button>
+      </div>
+
+      <div class="danger-zone">
+        <h2>Delete your account</h2>
+        <p>This removes your account and everything linked to it, for good. It can't be undone.</p>
+        <form id="delete-form" class="auth-form">
+          <label><span>Type <strong>DELETE</strong> to confirm</span> <input name="confirm" autocomplete="off" required></label>
+          <button class="button button-danger" type="submit">Delete my account</button>
+        </form>
+      </div>
+      <p id="account-message" class="form-message" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="footer">Book data from Hardcover · <a href="privacy.html">Privacy</a></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

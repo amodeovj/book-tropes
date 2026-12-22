@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Admin · Tropebound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}
+  </script>
+</head>
+<body>
+  <nav class="topbar">
+    <a class="logo" href="index.html">Tropebound</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="browse.html">All books</a>
+    </div>
+  </nav>
+
+  <main class="admin-page">
+    <p class="eyebrow">Admin</p>
+    <h1 class="admin-title">The back room</h1>
+    <p id="status" class="section-note">Checking who you are…</p>
+
+    <!-- Two-step verification: first-time setup -->
+    <section id="enroll" class="auth-card" hidden>
+      <h2>Set up two-step verification</h2>
+      <p>The admin panel needs a code from an authenticator app, like Google Authenticator, Microsoft Authenticator or 1Password.</p>
+      <ol class="steps">
+        <li>Open your authenticator app and add a new account.</li>
+        <li>Scan this QR code, or type in the key below it.</li>
+        <li>Enter the 6-digit code the app shows.</li>
+      </ol>
+      <div class="qr-box"><img id="qr" alt="QR code for your authenticator app"></div>
+      <p class="hint">Key: <code id="secret"></code></p>
+      <form id="enroll-form" class="auth-form code-form">
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required>
+        <button class="button" type="submit">Turn it on</button>
+      </form>
+      <p id="enroll-message" class="form-message" role="status"></p>
+    </section>
+
+    <!-- Two-step verification: every visit -->
+    <section id="challenge" class="auth-card" hidden>
+      <h2>Enter your two-step code</h2>
+      <p>Open your authenticator app and type the 6-digit code for Tropebound.</p>
+      <form id="challenge-form" class="auth-form code-form">
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required>
+        <button class="button" type="submit">Continue</button>
+      </form>
+      <p id="challenge-message" class="form-message" role="status"></p>
+    </section>
+
+    <!-- The panel itself -->
+    <section id="panel" hidden>
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" data-tab="list">Your books</button>
+        <button type="button" class="admin-tab" data-tab="edit">Add a book</button>
+        <button type="button" class="admin-tab" data-tab="import">Import CSV</button>
+      </div>
+
+      <!-- Your books -->
+      <div id="tab-list" class="admin-tab-body">
+        <div class="admin-toolbar">
+          <div class="search-box"><input id="list-search" type="text" placeholder="Search your books by title…"></div>
+        </div>
+        <p id="list-note" class="section-note"></p>
+        <div id="book-list" class="admin-list"></div>
+        <div id="list-pages" class="pagination"></div>
+      </div>
+
+      <!-- Add or edit a book -->
+      <div id="tab-edit" class="admin-tab-body" hidden>
+        <div class="lookup">
+          <h3>Fill in from Hardcover</h3>
+          <p class="hint">Search by title, author or ISBN, pick the right book, then check and adjust the details below.</p>
+          <form id="lookup-form" class="admin-toolbar">
+            <div class="search-box"><input name="q" type="text" placeholder="e.g. Fourth Wing, or 9781649374042"></div>
+            <button class="button" type="submit">Search</button>
+          </form>
+          <div id="lookup-results" class="lookup-results"></div>
+        </div>
+
+        <form id="book-form" class="book-form">
+          <h3 id="form-title">New book</h3>
+          <input type="hidden" name="book_id">
+          <input type="hidden" name="hardcover_slug">
+
+          <div class="form-grid">
+            <label class="wide">Title * <input name="title" required></label>
+            <label class="wide">Subtitle <input name="subtitle"></label>
+            <label class="wide">Authors <input name="authors" placeholder="Separate with commas"></label>
+            <label>ISBN <input name="isbn"></label>
+            <label>Pages <input name="pages" type="number" min="1"></label>
+            <label>Published <input name="release_date" type="date"></label>
+            <label>Series <input name="series_name"></label>
+            <label>Number in series <input name="series_position" type="number" step="0.1" min="0"></label>
+            <label class="wide">Cover image link <input name="cover_url" type="url" placeholder="https://…"></label>
+            <label class="wide">Tropes <input name="tropes" placeholder="found family, slow burn, …"></label>
+            <label class="wide">Genres <input name="genres" placeholder="Fantasy, Romance, …"></label>
+            <label class="wide">Moods <input name="moods" placeholder="adventurous, emotional, …"></label>
+            <label class="wide">Description <textarea name="description" rows="8"></textarea></label>
+          </div>
+
+          <div class="form-cover"><img id="cover-preview" alt="" hidden></div>
+
+          <div class="form-actions">
+            <button class="button" type="submit">Save book</button>
+            <button class="button button-quiet" type="button" id="clear-form">Start a new book</button>
+          </div>
+          <p id="form-message" class="form-message" role="status"></p>
+        </form>
+      </div>
+
+      <!-- Import from a CSV file -->
+      <div id="tab-import" class="admin-tab-body" hidden>
+        <h3>Import books from a CSV file</h3>
+        <p class="hint">
+          One book per row. Only <strong>title</strong> is required. Other columns you can use:
+          author, isbn, tropes, genres, moods, description, cover_url, pages, release_date, series, series_position.
+          Put several tropes in one cell separated by semicolons, like <code>found family; slow burn</code>.
+          <a href="#" id="template-link">Download a template</a>.
+        </p>
+
+        <label class="file-drop">
+          <input id="csv-file" type="file" accept=".csv,text/csv">
+          <span>Choose a CSV file</span>
+        </label>
+
+        <div id="import-preview" hidden>
+          <p id="import-summary"></p>
+          <div class="table-wrap"><table id="preview-table"></table></div>
+          <label class="check">
+            <input type="checkbox" id="fill-missing" checked>
+            <span>Fill in missing details (cover, description, tropes) from Hardcover</span>
+          </label>
+          <p class="hint">Filling details takes about two seconds a book, to stay within Hardcover's limits. Books already in your library (same ISBN, or same title and author) get updated instead of duplicated.</p>
+          <button class="button" type="button" id="start-import">Import books</button>
+        </div>
+
+        <div id="import-progress" hidden>
+          <div class="progress"><div id="progress-bar"></div></div>
+          <p id="progress-text" class="section-note"></p>
+          <ul id="import-log" class="import-log"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">Book data from Hardcover</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

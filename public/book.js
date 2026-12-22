@@ -151,7 +151,8 @@ function showBook(book) {
     $("similar-section").hidden = false;
   }
 
-  $("hardcover-link").href = book.hardcoverLink;
+  if (book.hardcoverLink) $("hardcover-link").href = book.hardcoverLink;
+  else document.querySelector(".credit").hidden = true;
 
   statusLine.hidden = true;
   bookBox.hidden = false;

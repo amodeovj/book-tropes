@@ -63,6 +63,12 @@
       <div id="trending" class="grid"></div>
     </section>
 
+    <section id="own-section" hidden>
+      <h2>New on the Tropebound shelves</h2>
+      <p class="section-note">Books added by Tropebound</p>
+      <div id="own-books" class="grid"></div>
+    </section>
+
     <section id="coming-section" hidden>
       <h2>Coming soon</h2>
       <p class="section-note">The most anticipated releases of the next three months</p>
@@ -74,8 +80,9 @@
     </div>
   </main>
 
-  <footer class="footer">Book data from Hardcover</footer>
+  <footer class="footer">Book data from Hardcover · <a href="privacy.html">Privacy</a></footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="common.js"></script>
   <script src="home.js"></script>
 </body>

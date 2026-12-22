@@ -80,6 +80,11 @@ async function loadBooks() {
 
     sectionTitle.textContent = titleFor(data);
 
+    // Your own matching books, shown above the library results.
+    const shelf = data.shelf || [];
+    showGrid(document.getElementById("shelf"), shelf);
+    document.getElementById("shelf-section").hidden = shelf.length === 0;
+
     if (data.books.length === 0) {
       sectionNote.textContent = state.page > 1
         ? "No more books here. Try an earlier page."
