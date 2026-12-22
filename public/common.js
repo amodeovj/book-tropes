@@ -1,4 +1,46 @@
-// Code shared by both pages: book cards, chips and helpers.
+// ================= Light / dark mode =================
+// Dark is the default. The choice is remembered in this browser only.
+// Drawn icons (SVG), so they look the same on every phone and computer.
+const SUN_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="4.2"/>
+  <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>
+</svg>`;
+const MOON_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+</svg>`;
+function savedTheme() {
+  try { return localStorage.getItem("theme") || "dark"; } catch { return "dark"; }
+}
+
+function applyTheme(theme) {
+  if (theme === "light") document.documentElement.dataset.theme = "light";
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem("theme", theme); } catch {}
+
+  const button = document.querySelector(".theme-toggle");
+  if (button) {
+    button.innerHTML = theme === "light" ? MOON_ICON : SUN_ICON;
+    button.title = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+    button.setAttribute("aria-label", button.title);
+  }
+}
+
+function makeThemeToggle() {
+  const nav = document.querySelector(".nav-links");
+  if (!nav) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "theme-toggle";
+  button.addEventListener("click", () => {
+    applyTheme(savedTheme() === "light" ? "dark" : "light");
+  });
+  nav.appendChild(button);
+}
+
+makeThemeToggle();
+applyTheme(savedTheme());
+
+// Code shared by every page: book cards, chips and helpers.
 
 const TROPES = [
   "found family", "enemies to lovers", "friends to lovers", "slow burn",
@@ -24,24 +66,34 @@ function metaLine(book) {
   return parts.join(" · ");
 }
 
+// Make text safe to put inside HTML, so a title like "<b>" shows as text.
+function escapeHTML(text) {
+  return String(text ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+
+// Each book opens Tropebound's own page, e.g. book.html?slug=fourth-wing
+function bookPageUrl(book) {
+  return book.slug ? "book.html?slug=" + encodeURIComponent(book.slug) : book.link;
+}
+
 function coverHTML(book) {
   return book.cover
-    ? `<img class="cover" src="${book.cover}" alt="Cover of ${book.title}" loading="lazy">`
-    : `<div class="cover no-cover">${book.title}</div>`;
+    ? `<img class="cover" src="${escapeHTML(book.cover)}" alt="Cover of ${escapeHTML(book.title)}" loading="lazy">`
+    : `<div class="cover no-cover">${escapeHTML(book.title)}</div>`;
 }
 
 function makeCard(book) {
   const card = document.createElement("a");
   card.className = "book";
-  card.href = book.link;
-  card.target = "_blank";
-  card.rel = "noopener";
+  card.href = bookPageUrl(book);
   card.innerHTML = `
     ${coverHTML(book)}
     <div class="book-info">
-      <h3>${book.title}</h3>
-      <p>${book.author}</p>
-      <p class="meta">${metaLine(book)}</p>
+      <h3>${escapeHTML(book.title)}</h3>
+      <p>${escapeHTML(book.author)}</p>
+      <p class="meta">${escapeHTML(metaLine(book))}</p>
     </div>
   `;
   return card;

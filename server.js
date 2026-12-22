@@ -7,7 +7,6 @@ const app = express();
 const PORT = 3000;
 const HARDCOVER_URL = "https://api.hardcover.app/v1/graphql";
 const BOOKS_PER_PAGE = 24;
-const MAX_PAGES = 200;
 
 let token = (process.env.HARDCOVER_TOKEN || "").trim();
 if (token && !token.startsWith("Bearer ")) token = "Bearer " + token;
@@ -79,6 +78,7 @@ function baseFilters() {
 function simplifyBook(book) {
   return {
     title: book.title,
+    slug: book.slug,
     author: book.contributions?.[0]?.author?.name || "Unknown author",
     cover: book.image?.url || null,
     link: "https://hardcover.app/books/" + book.slug,
@@ -213,6 +213,7 @@ async function textSearch(q, page, fields, weights) {
     const doc = hit.document;
     return {
       title: doc.title,
+      slug: doc.slug,
       author: doc.author_names?.[0] || "Unknown author",
       cover: doc.image?.url || null,
       link: "https://hardcover.app/books/" + doc.slug,
@@ -252,10 +253,11 @@ async function findAuthor(name) {
 }
 
 async function browseBooks(by, q, sortName, page) {
-  // Nothing typed: the whole library, capped at the top 200 pages.
+  // Nothing typed: the whole library, no page limit.
   if (!q) {
     const books = await queryBooks(baseFilters(), sortName, page);
-    return { books, total: MAX_PAGES * BOOKS_PER_PAGE, capped: true };
+    const total = await countBooks(baseFilters(), sortName, "all");
+    return { books, total };
   }
 
   if (by === "author") {
@@ -298,7 +300,7 @@ app.get("/api/books", async (req, res) => {
   const q = String(req.query.q || "").trim().toLowerCase().slice(0, 60);
   const by = SEARCH_TYPES.includes(req.query.by) ? req.query.by : "trope";
   const sortName = SORTS[req.query.sort] ? req.query.sort : "popular";
-  const page = Math.min(MAX_PAGES, Math.max(1, parseInt(req.query.page) || 1));
+  const page = Math.max(1, parseInt(req.query.page) || 1);
 
   try {
     const result = await remember(`books:${by}:${q}:${sortName}:${page}`, 60,
@@ -307,12 +309,110 @@ app.get("/api/books", async (req, res) => {
       ...result,
       page,
       perPage: BOOKS_PER_PAGE,
-      maxPages: MAX_PAGES,
       hasMore: result.books.length === BOOKS_PER_PAGE
     });
   } catch (error) {
     console.error("Browse failed:", error.message);
     res.status(502).json({ error: "Couldn't load books right now" });
+  }
+});
+
+// ---------- One book's own page ----------
+// Hardcover groups a book's tags by kind: "Genre", "Mood", "Tag", "Content Warning".
+function tagList(cachedTags, kind) {
+  const list = cachedTags && Array.isArray(cachedTags[kind]) ? cachedTags[kind] : [];
+  return list
+    .map(item => (typeof item === "string" ? item : item?.tag))
+    .filter(Boolean)
+    .slice(0, 15);
+}
+
+// Hardcover keeps a list of similar books for each book. Fetch the first dozen.
+async function similarBooks(ids) {
+  const wanted = (Array.isArray(ids) ? ids : []).map(Number).filter(Boolean).slice(0, 24);
+  if (wanted.length === 0) return [];
+  const data = await askHardcover(BOOKS_QUERY, {
+    where: { ...baseFilters(), id: { _in: wanted } },
+    orderBy: [],
+    limit: 24,
+    offset: 0
+  });
+  const byId = new Map(data.books.map(book => [book.id, book]));
+  return wanted.map(id => byId.get(id)).filter(Boolean).slice(0, 12).map(simplifyBook);
+}
+
+async function bookDetails(slug) {
+  const data = await askHardcover(`
+    query ($slug: String!) {
+      books(where: { slug: { _eq: $slug } }, limit: 1) {
+        id
+        title
+        subtitle
+        slug
+        description
+        pages
+        release_date
+        release_year
+        rating
+        ratings_count
+        users_count
+        users_read_count
+        image { url }
+        cached_tags
+        cached_similar_book_ids
+        contributions(limit: 3) { author { name } }
+        featured_book_series { position series { name } }
+      }
+    }
+  `, { slug });
+
+  const book = data.books[0];
+  if (!book) return null;
+
+  // If the similar books fail, the page still works without them.
+  let similar = [];
+  try {
+    similar = await similarBooks(book.cached_similar_book_ids);
+  } catch (error) {
+    console.error("Similar books failed:", error.message);
+  }
+
+  const series = book.featured_book_series;
+  return {
+    title: book.title,
+    subtitle: book.subtitle,
+    slug: book.slug,
+    authors: [...new Set(book.contributions.map(c => c.author?.name).filter(Boolean))],
+    cover: book.image?.url || null,
+    description: book.description || "",
+    pages: book.pages,
+    releaseDate: book.release_date,
+    year: book.release_year,
+    rating: book.rating ? Number(book.rating) : null,
+    ratingsCount: book.ratings_count,
+    readers: book.users_count,
+    readCount: book.users_read_count,
+    series: series?.series?.name ? { name: series.series.name, position: series.position } : null,
+    genres: tagList(book.cached_tags, "Genre"),
+    moods: tagList(book.cached_tags, "Mood"),
+    tags: tagList(book.cached_tags, "Tag"),
+    warnings: tagList(book.cached_tags, "Content Warning"),
+    similar,
+    hardcoverLink: "https://hardcover.app/books/" + book.slug
+  };
+}
+
+app.get("/api/book/:slug", async (req, res) => {
+  const slug = String(req.params.slug || "").trim().slice(0, 200);
+  if (!slug) return res.status(400).json({ error: "No book given" });
+
+  try {
+    const book = await remember("book:" + slug, 360, () => bookDetails(slug));
+    if (!book) return res.status(404).json({ error: "Book not found" });
+    res.json({ book });
+  } catch (error) {
+    console.error("Book page failed:", error.message);
+    res.status(502).json({ error: "Couldn't load this book right now" });
   }
 });
 

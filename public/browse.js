@@ -84,26 +84,25 @@ async function loadBooks() {
       sectionNote.textContent = state.page > 1
         ? "No more books here. Try an earlier page."
         : "No books found. Try different words, or search by something else.";
-      if (state.page > 1) showPagination(state.page);
+      if (state.page > 1) showPagination(state.page, false);
       return;
     }
 
-    let totalPages = data.total
-      ? Math.ceil(data.total / data.perPage)
+    // If we know the total, we know the last page. If not, offer "Next" while books keep coming.
+    const knownTotal = Boolean(data.total);
+    const totalPages = knownTotal
+      ? Math.max(state.page, Math.ceil(data.total / data.perPage))
       : (data.hasMore ? state.page + 1 : state.page);
-    totalPages = Math.max(state.page, Math.min(totalPages, data.maxPages));
 
     if (data.usedTextSearch) {
       sectionNote.textContent = `Closest matches for "${state.q}"`;
     } else {
-      const count = data.capped
-        ? `Top ${data.total.toLocaleString()} books · `
-        : data.total ? `${data.total.toLocaleString()} books · ` : "";
+      const count = knownTotal ? `${data.total.toLocaleString()} books · ` : "";
       sectionNote.textContent = count + SORT_NAMES[state.sort];
     }
 
     showGrid(results, data.books);
-    showPagination(totalPages);
+    showPagination(totalPages, knownTotal);
   } catch (error) {
     if (requestId === latestRequest) {
       sectionNote.textContent = "Couldn't load books. Check the terminal for errors.";
@@ -140,7 +139,7 @@ function pageButton(label, target, disabled) {
   return button;
 }
 
-function showPagination(totalPages) {
+function showPagination(totalPages, knownTotal) {
   pagination.innerHTML = "";
   const page = state.page;
 
@@ -154,8 +153,8 @@ function showPagination(totalPages) {
       gap.textContent = "…";
       buttons.appendChild(gap);
     } else {
-      // The final page shows as "Last" instead of its number.
-      const isLast = item === totalPages && totalPages > 3;
+      // The final page shows as "Last" instead of its number (only when we know it).
+      const isLast = knownTotal && item === totalPages && totalPages > 3;
       const button = pageButton(isLast ? "Last" : item, item, false);
       button.classList.add("page-num");
       if (isLast) button.title = "Page " + totalPages.toLocaleString();
@@ -166,85 +165,7 @@ function showPagination(totalPages) {
 
   buttons.appendChild(pageButton("Next →", page + 1, page >= totalPages));
   pagination.append(buttons);
-
-  if (totalPages > 1) pagination.append(makeJumpMenu(totalPages));
 }
-
-// ================= "Page 2 of 200 ▾" jump menu =================
-function makeJumpMenu(totalPages) {
-  const wrap = document.createElement("div");
-  wrap.className = "jump";
-
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.className = "jump-toggle";
-  toggle.setAttribute("aria-expanded", "false");
-  toggle.innerHTML = `Page ${state.page} of ${totalPages.toLocaleString()} <span class="chev">▾</span>`;
-
-  const panel = document.createElement("div");
-  panel.className = "jump-panel";
-  panel.innerHTML = `
-    <p class="jump-title">Jump to page</p>
-    <form class="jump-form">
-      <input type="number" min="1" max="${totalPages}" value="${state.page}" aria-label="Page number">
-      <button type="submit">Go</button>
-    </form>
-    <div class="jump-grid"></div>
-  `;
-
-  const input = panel.querySelector("input");
-  const grid = panel.querySelector(".jump-grid");
-
-  // One small button for every page.
-  for (let p = 1; p <= totalPages; p++) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = p;
-    if (p === state.page) button.classList.add("current");
-    button.addEventListener("click", () => goToPage(p));
-    grid.appendChild(button);
-  }
-
-  // Typing a number and pressing Go (or Enter).
-  panel.querySelector(".jump-form").addEventListener("submit", event => {
-    event.preventDefault();
-    const value = parseInt(input.value);
-    if (value >= 1 && value <= totalPages) {
-      goToPage(value);
-    } else {
-      input.classList.remove("shake");
-      void input.offsetWidth; // restart the animation
-      input.classList.add("shake");
-    }
-  });
-
-  toggle.addEventListener("click", () => {
-    const open = !wrap.classList.contains("open");
-    wrap.classList.toggle("open", open);
-    toggle.setAttribute("aria-expanded", open);
-    if (open) {
-      // Scroll the grid so the current page sits in the middle.
-      const current = grid.querySelector(".current");
-      if (current) grid.scrollTop = current.offsetTop - grid.clientHeight / 2;
-      input.select();
-    }
-  });
-
-  wrap.append(toggle, panel);
-  return wrap;
-}
-
-// Close the jump menu when clicking elsewhere or pressing Escape.
-document.addEventListener("click", event => {
-  for (const menu of document.querySelectorAll(".jump.open")) {
-    if (!menu.contains(event.target)) menu.classList.remove("open");
-  }
-});
-
-document.addEventListener("keydown", event => {
-  if (event.key !== "Escape") return;
-  for (const menu of document.querySelectorAll(".jump.open")) menu.classList.remove("open");
-});
 
 function goToPage(page) {
   state.page = page;

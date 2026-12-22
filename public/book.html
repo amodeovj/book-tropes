@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book · Tropebound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Set light or dark mode before the page draws, so it doesn't flash.
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}
+  </script>
+</head>
+<body>
+  <nav class="topbar">
+    <a class="logo" href="index.html">Tropebound</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="browse.html">All books</a>
+    </div>
+  </nav>
+
+  <main class="book-page">
+    <a id="back" class="back-link" href="browse.html">← Back</a>
+
+    <p id="status" class="section-note">Pulling the book from the shelves…</p>
+
+    <div id="book" hidden>
+      <!-- Top: cover on the left, details on the right -->
+      <section class="book-hero">
+        <div id="cover-wrap" class="book-cover-wrap"></div>
+
+        <div class="book-details">
+          <p id="series" class="eyebrow" hidden></p>
+          <h1 id="title"></h1>
+          <p id="subtitle" class="book-subtitle" hidden></p>
+          <p id="authors" class="book-authors"></p>
+
+          <div id="stats" class="book-stats"></div>
+          <div id="genres" class="chips"></div>
+
+          <div class="where-to-read">
+            <h3>Where to read</h3>
+            <div id="read-links" class="read-links"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="about-section">
+        <h2>About this book</h2>
+        <div id="description" class="book-description"></div>
+        <button id="read-more" class="read-more" type="button" hidden>Read more</button>
+      </section>
+
+      <section id="tags-section" hidden>
+        <h2>Tropes &amp; tags</h2>
+        <p class="section-note">Click one to find more books like it</p>
+        <div id="tags" class="chips"></div>
+      </section>
+
+      <section id="moods-section" hidden>
+        <h2>The mood</h2>
+        <div id="moods" class="chips"></div>
+      </section>
+
+      <section id="warnings-section" hidden>
+        <details class="warnings">
+          <summary>Show content warnings</summary>
+          <div id="warnings" class="chips"></div>
+        </details>
+      </section>
+
+      <section id="similar-section" hidden>
+        <h2>If you liked this</h2>
+        <p class="section-note">Books Hardcover readers connect with this one</p>
+        <div id="similar" class="grid"></div>
+      </section>
+
+      <section class="reviews-placeholder">
+        <h2>Reader reviews</h2>
+        <p>Reviews are coming soon. Next, Tropebound gets sign-in, so readers can leave their own thoughts and trope tags here.</p>
+      </section>
+
+      <p class="credit">Book details from <a id="hardcover-link" href="#" target="_blank" rel="noopener">Hardcover</a></p>
+    </div>
+  </main>
+
+  <footer class="footer">Book data from Hardcover</footer>
+
+  <script src="common.js"></script>
+  <script src="book.js"></script>
+</body>
+</html>

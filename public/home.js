@@ -38,7 +38,7 @@ function buildCoverflow(books) {
     item.innerHTML = coverHTML(book);
     item.addEventListener("click", () => {
       if (wasDragged) return;
-      if (i === cfIndex) window.open(book.link, "_blank", "noopener");
+      if (i === cfIndex) location.href = bookPageUrl(book);
       else goTo(i);
     });
     cfBox.appendChild(item);
@@ -48,24 +48,38 @@ function buildCoverflow(books) {
 
 function goTo(index) {
   if (cfBooks.length === 0) return;
-  cfIndex = Math.max(0, Math.min(index, cfBooks.length - 1));
+  // Wrap around: before the first book comes the last, after the last comes the first.
+  const count = cfBooks.length;
+  cfIndex = ((index % count) + count) % count;
   tiltX = 0;
   tiltY = 0;
   updateCoverflow();
 
   const book = cfBooks[cfIndex];
   cfCaption.innerHTML = `
-    <h3>${book.title}</h3>
-    <p>${book.author}</p>
-    <p class="meta">${metaLine(book)}</p>
+    <h3>${escapeHTML(book.title)}</h3>
+    <p>${escapeHTML(book.author)}</p>
+    <p class="meta">${escapeHTML(metaLine(book))}</p>
   `;
 }
 
 function updateCoverflow() {
   const spacing = cfBox.clientWidth < 500 ? 70 : 115;
+  const count = cfBox.children.length;
   [...cfBox.children].forEach((item, i) => {
-    const offset = i - cfIndex;
+    // How far this book is from the front one, going the short way round the circle.
+    let offset = i - cfIndex;
+    if (offset > count / 2) offset -= count;
+    if (offset < -count / 2) offset += count;
     const distance = Math.abs(offset);
+
+    // A book jumping from one end to the other moves instantly, so it doesn't fly across.
+    const previous = Number(item.dataset.offset);
+    if (!Number.isNaN(previous) && Math.abs(offset - previous) > 1) {
+      item.style.transition = "none";
+      requestAnimationFrame(() => requestAnimationFrame(() => (item.style.transition = "")));
+    }
+    item.dataset.offset = offset;
     item.classList.toggle("active", offset === 0);
     item.style.opacity = distance > 4 ? 0 : 1;
     item.style.pointerEvents = distance > 4 ? "none" : "auto";
